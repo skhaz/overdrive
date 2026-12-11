@@ -9,6 +9,13 @@ enum Focus {
         (responder as? NSText)?.isEditable == true
     }
 
+    static func selectsText(_ responder: NSResponder?) -> Bool {
+        guard let text = responder as? NSText, text.isEditable else { return false }
+
+        let length = (text.string as NSString).length
+        return length > 0 && text.selectedRange.length < length
+    }
+
     static func types(_ character: Character, into query: String) -> Bool {
         character.isLetter || character.isNumber || (!query.isEmpty && (character == " " || character.isPunctuation || character.isSymbol))
     }
@@ -2939,6 +2946,8 @@ struct ContentView: View {
         let flags = event.modifierFlags.intersection([.command, .option, .control, .shift])
 
         if flags == .command, event.keyCode == 0 {
+            if Focus.selectsText(window.firstResponder) { return false }
+
             NotificationCenter.default.post(name: .key, object: Key.all)
             return true
         }

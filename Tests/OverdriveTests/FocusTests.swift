@@ -19,6 +19,23 @@ struct FocusTests {
         #expect(Focus.typing(text))
     }
 
+    @Test func commandASelectsTheSearchTextBeforeTheSongs() {
+        let text = NSTextView()
+        text.isEditable = true
+        text.string = "incantation"
+        text.setSelectedRange(NSRange(location: 11, length: 0))
+
+        #expect(Focus.selectsText(text), "Command-A in the search field selected the songs and never the text")
+
+        text.setSelectedRange(NSRange(location: 0, length: 11))
+        #expect(!Focus.selectsText(text), "a second Command-A selects every song")
+
+        text.string = ""
+        #expect(!Focus.selectsText(text))
+        #expect(!Focus.selectsText(NSTableView()))
+        #expect(!Focus.selectsText(nil))
+    }
+
     @Test func aTableDoesNotTakeTheTypedKeys() {
         #expect(!Focus.typing(NSTableView()))
         #expect(!Focus.typing(nil))
