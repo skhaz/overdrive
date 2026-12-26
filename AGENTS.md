@@ -29,10 +29,10 @@ Commit each change when it is complete. Do not ask first. Run `swift test` only 
 | `/private/tmp/Overdrive` | `Session.plist` (gone after a restart) |
 | `~/Library/Application Support/Overdrive` | `Scrobbles`, `lastfm`, `Videos`, `Drafts`, `Loves`, `openrouter` (`.plist`) |
 | Root of each music folder | `Cache.sqlite`, `Loudness.plist` |
-| Root of the first music folder | `Plays.plist`, `Likes.plist`, `Bans.plist`, `Playlists/` |
+| Root of the first music folder | `Plays.plist`, `Likes.plist`, `Playlists/` |
 | Next to each song | `.lyrics` (kept by the user), `.cache.lyrics` (cache) |
 
-- `Likes`, `Bans`, and `Playlists` never write while the first folder is missing.
+- `Likes` and `Playlists` never write while the first folder is missing.
 
 ## Music library
 
@@ -71,7 +71,7 @@ Commit each change when it is complete. Do not ask first. Run `swift test` only 
 - YouTube: one web view, made at launch and kept until quit. A video starts: pause the song. A song starts: close the video window.
 - Up Next shows the queue from `Player.head`. A song leaves the list only when it played or was passed, never because the user clicked past it.
 - Nothing writes `Session.plist` before the saved queue is back or the user plays something new.
-- Only `Discovery.start` plays a discovery, and every pool goes through `Discovery.pick`. Bans apply where a pool is built, and only to discovery. A banned song still plays when the user picks it.
+- Only `Discovery.start` plays a discovery, and every pool goes through `Discovery.pick`.
 
 ## Last.fm
 

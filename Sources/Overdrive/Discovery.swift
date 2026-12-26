@@ -107,20 +107,6 @@ final class Discovery {
         return Match(track: candidates[index].track, title: candidates[index].title, candidates: candidates.count)
     }
 
-    /// The entries of a pool that hold a song the user has not banned. Every door
-    /// of a picker reads this, so no path slips past the ban, and an artist whose
-    /// every song is banned costs no request and never enters a list.
-    static func allowed(_ pool: [(name: String, songs: [Track])], banning bans: Bans) -> [(name: String, songs: [Track])] {
-        guard !pool.isEmpty else { return pool }
-
-        return pool.compactMap { entry in
-            let held = bans.allowed(entry.songs)
-            guard !held.isEmpty else { return nil }
-
-            return (entry.name, held)
-        }
-    }
-
     /// `count` names of the pool, drawn at random and never repeated: the empty
     /// ones are out, and a name the service sent twice is one name.
     nonisolated static func draw(_ pool: [String], _ count: Int, using pick: (Int) -> Int) -> [String] {
@@ -212,7 +198,7 @@ final class Discovery {
         case .noBands: "No band has a play count yet."
         case .noSongs: "None of those \(artists) artists is in your library."
         case .noMatch: "The top \(tracks) of those artists matched no song of yours."
-        case .noArtists: "No artist of your library is left to ask. Unban a few songs, or turn the mode off and on."
+        case .noArtists: "No artist of your library is left to ask. Turn the mode off and on."
         }
     }
 
@@ -220,36 +206,6 @@ final class Discovery {
     /// this menu and for the `Infinity` mode, so there is one spinner, one dim,
     /// and one request budget between them.
     private(set) var work = Work()
-
-    /// The songs one local picker draws: the library as the scan holds it, and
-    /// without the songs the user banned. The unfiltered path is the common one,
-    /// so an empty banlist costs nothing and the reservoir sample stays one pass.
-    private func picked(_ pool: Pool, _ count: Int) -> [Track] {
-        guard bans.count > 0 else {
-            switch pool {
-            case .songs: return library.random(count)
-            case .unplayed: return library.unplayed(count)
-            case .played: return library.topmost(count)
-            default: return []
-            }
-        }
-
-        let store = library.plays
-        let allowed = bans.allowed(library.tracks)
-        let songs = allowed.filter { track in
-            switch pool {
-            case .songs: true
-            case .unplayed: !store.played(Plays.key(track))
-            default: store.played(Plays.key(track))
-            }
-        }
-
-        if allowed.count < library.tracks.count {
-            Log.player.info("discovery banned", metadata: ["pool": "\(pool.rawValue)", "asked": "\(count)", "left": "\(allowed.count)", "of": "\(library.tracks.count)"])
-        }
-
-        return Player.picked(songs, count)
-    }
 
     /// What a pick does to the list: replace it, or add to its end. The app hands
     /// both to `Player`; a test reads them, so a proof of what a discovery plays
@@ -309,14 +265,12 @@ final class Discovery {
     @ObservationIgnored private let library: Library
     @ObservationIgnored private let lastFM: LastFM
     @ObservationIgnored private let player: Player
-    @ObservationIgnored private let bans: Bans
     @ObservationIgnored private var job: Task<Void, Never>?
 
-    init(library: Library, lastFM: LastFM, player: Player, bans: Bans) {
+    init(library: Library, lastFM: LastFM, player: Player) {
         self.library = library
         self.lastFM = lastFM
         self.player = player
-        self.bans = bans
         delivery = Delivery(replace: player.random, append: player.append)
     }
 
@@ -337,11 +291,11 @@ final class Discovery {
 
         switch pool {
         case .songs:
-            start(picked(.songs, count), mine, pool, count, nil)
+            start(library.random(count), mine, pool, count, nil)
         case .unplayed:
-            start(picked(.unplayed, count), mine, pool, count, nil)
+            start(library.unplayed(count), mine, pool, count, nil)
         case .played:
-            start(picked(.played, count), mine, pool, count, nil)
+            start(library.topmost(count), mine, pool, count, nil)
         case .artists, .bands:
             job = Task {
                 let watch = Task { [weak self] in
@@ -356,13 +310,7 @@ final class Discovery {
         }
     }
 
-    /// The one door every pool goes through. The ban of the user is applied where
-    /// a pool of songs is built (`Discovery.picked` for the local pools,
-    /// `Discovery.allowed` for the ones from the internet and for Infinity), not
-    /// here: a second filter at the end would only shrink a pick that already came
-    /// back short, so nothing could ever see it, and a rule no test can reach is
-    /// not a rule. What the door guarantees is that no picker of this menu, local
-    /// or from the internet, can put a banned song in the list.
+    /// The one door every pool goes through.
     private func start(_ tracks: [Track], _ mine: Int, _ pool: Pool, _ count: Int, _ why: String?) {
         guard finish(mine, tracks.isEmpty ? why : nil) else {
             return Log.player.debug("discovery superseded", metadata: ["pool": "\(pool.rawValue)", "songs": "\(count)"])
@@ -389,10 +337,10 @@ final class Discovery {
             }
 
             let drawn = Discovery.draw(chart, count, using: { Int.random(in: 0..<$0) })
-            wanted = Discovery.allowed(drawn.map { (name: $0, songs: library.songs(by: $0)) }, banning: bans)
-            Log.player.info("artists drawn", metadata: ["asked": "\(count)", "chart": "\(chart.count)", "drawn": "\(drawn.count)", "held": "\(wanted.count)", "banned": "\(bans.count)"])
+            wanted = drawn.map { (name: $0, songs: library.songs(by: $0)) }
+            Log.player.info("artists drawn", metadata: ["asked": "\(count)", "chart": "\(chart.count)", "drawn": "\(drawn.count)"])
         default:
-            wanted = Discovery.allowed(library.topBands(count), banning: bans)
+            wanted = library.topBands(count)
             guard !wanted.isEmpty else {
                 Log.player.debug("discovery stopped", metadata: ["pool": "\(pool.rawValue)", "reason": "no bands"])
                 return ([], Discovery.reason(.noBands, 0))

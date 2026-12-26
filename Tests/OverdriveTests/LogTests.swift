@@ -172,16 +172,15 @@ final class Records: @unchecked Sendable {
             "Curiosity.swift": ["key saved", "key removed", "key ignored", "load", "loaded", "load ignored", "load dropped", "load failed"],
             "Player.swift": ["tags refreshed", "restore partial", "give up", "no gain", "no mix", "gain deferred", "stale item event", "position jump", "muted", "reorder", "requeue", "spectrum", "random ignored", "counted", "append", "append ignored"],
             "Plays.swift": ["load skipped", "load", "saved", "save failed", "flush skipped", "counts carried", "bump"],
-            "Discovery.swift": ["discovery", "discovery ignored", "discovery stopped", "discovery empty", "discovery result", "discovery superseded", "discovery banned", "discovery note", "task waiting", "artists drawn", "artist drawn"],
+            "Discovery.swift": ["discovery", "discovery ignored", "discovery stopped", "discovery empty", "discovery result", "discovery superseded", "discovery note", "task waiting", "artists drawn", "artist drawn"],
             "Infinity.swift": ["infinity", "infinity ignored", "infinity kept", "infinity waiting", "infinity full", "infinity dropped", "infinity released", "infinity empty", "infinity cycle", "infinity filled", "infinity drew"],
-            "Bans.swift": ["load", "add", "add skipped", "remove", "remove skipped", "save skipped"],
             "Loves.swift": ["load", "tick", "sync asked", "sync skipped", "queued", "queue kept", "queue held", "sent", "pull stopped", "pull wide", "pull fast", "pull", "apply", "push", "arrive", "arrive ignored", "prune", "prune skipped"],
             "YouTube.swift": ["ready", "login check failed", "candidate rejected", "superseded", "no video", "remote", "window closed", "song resumed", "corner", "failure ignored"],
             "Lyrics.swift": ["refresh result", "replace", "source", "invalid json", "latin1 fallback", "request gave up", "discard"],
             "Spectrum.swift": ["spectrum tap failed"],
             "AppleMusic.swift": ["blocked apple music"],
             "LyricsPanel.swift": ["panel shown", "panel hidden"],
-            "Views.swift": ["drop ignored", "drop", "create cancelled", "delete cancelled", "clear cancelled", "shown", "gesture", "gesture ignored", "discovery", "scroll instant", "ban confirmed", "ban cancelled", "ban ignored", "open in mp3tag", "show in finder", "save command", "play playlist", "play ignored"],
+            "Views.swift": ["drop ignored", "drop", "create cancelled", "delete cancelled", "clear cancelled", "shown", "gesture", "gesture ignored", "discovery", "scroll instant", "open in mp3tag", "show in finder", "save command", "play playlist", "play ignored"],
         ]
         for (file, names) in events {
             let text = try source(file)
@@ -212,7 +211,6 @@ final class Records: @unchecked Sendable {
         #expect(body(discovery, "func dismissNote() {").contains("Log.player."), "Discovery.dismissNote must log the dismissal")
         #expect(body(discovery, "private func walk(_ pool: Pool, _ count: Int) async -> (tracks: [Track], note: String?) {").contains("Log.player."), "Discovery.walk must log its result")
         #expect(body(discovery, "private func start(_ tracks: [Track], _ mine: Int, _ pool: Pool, _ count: Int, _ why: String?) {").contains("Log.player."), "Discovery.start must log an empty answer and a lost race")
-        #expect(body(discovery, "private func picked(_ pool: Pool, _ count: Int) -> [Track] {").contains("Log.player."), "Discovery.picked must log the songs the ban took out of a local pool")
         #expect(body(discovery, "func spin(_ mine: Int) {").contains("Log.player."), "Discovery.spin must log the spinner")
         #expect(body(discovery, "func dismissNote() {").contains("Log.player."), "Discovery.dismissNote must log the dismissal")
         #expect(body(discovery, "nonisolated static func collect(").contains("Log.player."), "Discovery.collect must log every artist it draws")
@@ -223,8 +221,6 @@ final class Records: @unchecked Sendable {
         }
 
         let views = try source("Views.swift")
-        #expect(views.contains("Log.bans.info(\"ban confirmed\"") && views.contains("Log.bans.info(\"ban cancelled\""), "the ban question logs both answers")
-        #expect(views.contains("Log.bans.debug(\"ban ignored\""), "and it logs a question it refused")
 
         let lastFM = try source("LastFM.swift")
         for name in ["artistURL", "openArtist", "albumURL", "openAlbum", "openProfile"] {

@@ -183,8 +183,6 @@ struct InfinityTests {
         #expect(passed.range(of: "case .off:\n            return") != nil, "and an off mode returns from it without a log line of its own")
         #expect(body(infinity, "func off(_ reason: String) {").contains("flight?.cancel()"), "leaving the mode cancels the fill in flight")
 
-        #expect(body(infinity, "private func draw() async -> [Track] {").contains("Discovery.allowed(library.pool(excluding: served), banning: bans)"),
-                "a banned song never enters the pool of a fill, so it never costs a request")
         #expect(!infinity.contains("player.remove"), "the mode never takes songs out of the list: it only adds")
         #expect(body(infinity, "func off(_ reason: String) {").contains("flight?.cancel()"), "stopping cancels the fill in flight")
         #expect(body(infinity, "func off(_ reason: String) {").contains("served = []"), "and forgets what it played, for the next time")
@@ -225,9 +223,6 @@ struct InfinityTests {
 
         let menu = try #require(app.range(of: "CommandMenu(\"Discovery\") {")).upperBound
         #expect(String(app[menu...].prefix(400)).contains(".environment(infinity)"), "the menu builds the toggle that reads it, or the app traps at launch")
-
-        let song = try #require(app.range(of: "CommandMenu(\"Song\") {")).upperBound
-        #expect(String(app[song...].prefix(500)).contains(".environment(bans)"), "the Song menu builds the ban item, so it needs the list too")
 
         #expect(app.contains("player.resets = { [weak infinity] reason in infinity?.stopped(reason) }"), "and when a list takes its place")
         #expect(String(app[app.range(of: "let infinity = ")!.lowerBound...].prefix(300)).contains("discovery: discovery"), "the mode borrows the readiness rule of the pickers, so it is offered on the same terms")

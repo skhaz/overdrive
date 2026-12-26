@@ -439,7 +439,7 @@ struct DiscoveryTests {
         #expect(!discovery.contains("Persist."), "the discovery is never written to the disk")
         #expect(!discovery.contains("Date(") && !discovery.contains("ContinuousClock"), "no lifetime, no cache")
         #expect(body(discovery, "private func walk(_ pool: Pool, _ count: Int) async -> (tracks: [Track], note: String?) {").contains("await lastFM.topArtists(Discovery.reach(count))"), "the artists come from a fresh request, wider than the list so the draw is a draw")
-        #expect(body(discovery, "private func walk(_ pool: Pool, _ count: Int) async -> (tracks: [Track], note: String?) {").contains("wanted = Discovery.allowed(library.topBands(count), banning: bans)"), "the bands come from the local play counts, without the songs the user denied")
+        #expect(body(discovery, "private func walk(_ pool: Pool, _ count: Int) async -> (tracks: [Track], note: String?) {").contains("wanted = library.topBands(count)"), "the bands come from the local play counts")
         #expect(body(discovery, "private func walk(_ pool: Pool, _ count: Int) async -> (tracks: [Track], note: String?) {").components(separatedBy: "library.songs(by:").count - 1 == 1,
                 "one lookup per artist: the band picker brings its own songs, so nothing is looked up twice")
         #expect(discovery.contains("delivery.replace(tracks)\n        open(Work.done)"), "the picked songs replace Up Next and the screen follows")
@@ -542,7 +542,7 @@ struct DiscoveryTests {
         let pick = body(discovery, "func pick(_ pool: Pool, _ count: Int) {")
 
         #expect(pick.components(separatedBy: "start(").count - 1 == 4, "songs, never played, most played, and the two network pools")
-        #expect(pick.components(separatedBy: "picked(.").count - 1 == 3, "the three local pools draw their songs through the ban, so a banned song never reaches a list")
+        #expect(pick.contains("library.random(count)") && pick.contains("library.unplayed(count)") && pick.contains("library.topmost(count)"), "the three local pools draw their songs from the library")
         #expect(pick.components(separatedBy: "delivery.replace").count - 1 == 0, "only start plays, so no pool can skip the rule")
         #expect(body(discovery, "private func start(_ tracks: [Track], _ mine: Int, _ pool: Pool, _ count: Int, _ why: String?) {").contains("guard !tracks.isEmpty else {"), "an empty answer leaves the player alone")
         #expect(body(discovery, "private func start(_ tracks: [Track], _ mine: Int, _ pool: Pool, _ count: Int, _ why: String?) {").contains(#""note": "\(why ?? "")""#), "an empty answer says its reason in the log")

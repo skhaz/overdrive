@@ -94,9 +94,8 @@ struct Overdrive: App {
         let library = Library(loudness: loudness, launch: true)
         let player = Player(lastFM: lastFM, loudness: loudness, plays: library.plays)
         let youTube = YouTube(player: player)
-        let bans = Bans(file: { Bans.file(in: library.folders.first) }, folder: { library.folders.first })
-        let discovery = Discovery(library: library, lastFM: lastFM, player: player, bans: bans)
-        let infinity = Infinity(library: library, lastFM: lastFM, player: player, discovery: discovery, bans: bans)
+        let discovery = Discovery(library: library, lastFM: lastFM, player: player)
+        let infinity = Infinity(library: library, lastFM: lastFM, player: player, discovery: discovery)
         player.buffer = { [weak infinity] in infinity?.passed() }
         player.resets = { [weak infinity] reason in infinity?.stopped(reason) }
         let likes = Likes(file: { Likes.file(in: library.folders.first) }, folder: { library.folders.first })
@@ -143,7 +142,7 @@ struct Overdrive: App {
             return event
         }
 
-        return (termination: termination, rightClick: rightClick, lastFM: lastFM, library: library, player: player, youTube: youTube, discovery: discovery, infinity: infinity, bans: bans, likes: likes, loves: loves, similar: similar, curiosity: curiosity)
+        return (termination: termination, rightClick: rightClick, lastFM: lastFM, library: library, player: player, youTube: youTube, discovery: discovery, infinity: infinity, likes: likes, loves: loves, similar: similar, curiosity: curiosity)
     }()
 
     @NSApplicationDelegateAdaptor private var delegate: Delegate
@@ -156,7 +155,6 @@ struct Overdrive: App {
     @State private var youTube = Overdrive.shared.youTube
     @State private var discovery = Overdrive.shared.discovery
     @State private var infinity = Overdrive.shared.infinity
-    @State private var bans = Overdrive.shared.bans
     @State private var similar = Overdrive.shared.similar
     @State private var curiosity = Overdrive.shared.curiosity
 
@@ -169,7 +167,6 @@ struct Overdrive: App {
                 .environment(likes)
                 .environment(discovery)
                 .environment(infinity)
-                .environment(bans)
                 .environment(youTube)
                 .environment(lastFM)
                 .environment(similar)
@@ -228,7 +225,6 @@ struct Overdrive: App {
                     .environment(player)
                     .environment(playlists)
                     .environment(likes)
-                    .environment(bans)
                     .environment(youTube)
             }
 

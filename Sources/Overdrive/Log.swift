@@ -24,7 +24,6 @@ nonisolated enum Log {
     static let loves = make("loves")
     static let plays = make("plays")
     static let playlists = make("playlists")
-    static let bans = make("bans")
     static let navigation = make("navigation")
     static let keys = make("keys")
     static let crash = make("crash")

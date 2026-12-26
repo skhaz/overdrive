@@ -188,7 +188,7 @@ struct LibraryBugTests {
 
     @Test func likesAndPlaylistsReloadAfterEveryScan() throws {
         let views = try String(contentsOf: URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appending(path: "Sources/Overdrive/Views.swift"), encoding: .utf8)
-        #expect(views.contains("        likes.load()\n        playlists.load()\n        bans.load()\n        navigation.refresh(library.albums)"), "a drive that mounts after launch must bring back its likes, playlists, and denials")
+        #expect(views.contains("        likes.load()\n        playlists.load()\n        navigation.refresh(library.albums)"), "a drive that mounts after launch must bring back its likes and playlists")
     }
 
     @Test func aPlaylistFileOnDiskIsNeverOverwrittenByANewOne() throws {
@@ -528,7 +528,7 @@ struct TagEditTests {
 
         #expect(views.contains("SongTable(tracks: library.tracks).id(\"\\(library.query)\\u{1F}\\(library.members)\\u{1F}\\(library.edits)\")"))
         #expect(views.contains(".id(\"\\(route.key)\\u{1F}\\(library.edits)\")"), "an open album shows its new tags and cover")
-        #expect(views.components(separatedBy: ".id(\"\\(sort.rawValue)\\u{1F}\\(library.edits)\")").count - 1 == 5, "the queue, playlists, liked songs, the addicted list, and the never-picked list show new tags")
+        #expect(views.components(separatedBy: ".id(\"\\(sort.rawValue)\\u{1F}\\(library.edits)\")").count - 1 == 4, "the queue, playlists, liked songs, and the addicted list show new tags")
         #expect(views.contains("player.refresh { library.track($0) }"), "the queue takes the new tags after a scan")
     }
 }

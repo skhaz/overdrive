@@ -17,7 +17,6 @@ nonisolated enum Page: Hashable {
     case playlist(String)
     case liked
     case addicted
-    case banned
     case upNext
     case about
 
@@ -28,8 +27,6 @@ nonisolated enum Page: Hashable {
             self = .liked
         } else if key == "addicted" {
             self = .addicted
-        } else if key == "banned" {
-            self = .banned
         } else if key == "up-next" {
             self = .upNext
         } else if key == "about" {
@@ -47,7 +44,6 @@ nonisolated enum Page: Hashable {
         case .playlist(let name): "playlist:" + name
         case .liked: "liked"
         case .addicted: "addicted"
-        case .banned: "banned"
         case .upNext: "up-next"
         case .about: "about"
         }
@@ -59,7 +55,6 @@ nonisolated enum Page: Hashable {
         case .playlist(let name): name
         case .liked: "Liked Songs"
         case .addicted: "Addicted"
-        case .banned: "Banned Songs"
         case .upNext: "Up Next"
         case .about: "About"
         }
@@ -155,7 +150,7 @@ nonisolated struct Navigation {
         switch (place.path.last, place.page) {
         case (.album, _): true
         case (.artist, _), (nil, .section(.albums)), (nil, .section(.artists)), (_, .about): false
-        case (nil, .section(.songs)), (nil, .liked), (nil, .addicted), (nil, .banned), (nil, .playlist), (nil, .upNext): true
+        case (nil, .section(.songs)), (nil, .liked), (nil, .addicted), (nil, .playlist), (nil, .upNext): true
         }
     }
 
