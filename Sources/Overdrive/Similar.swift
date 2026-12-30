@@ -8,13 +8,16 @@ import Foundation
 final class Similar {
     /// Which half of the lyrics panel shows. The lyrics are the default.
     nonisolated enum Tab: String {
-        case lyrics, similar, curiosity
+        case lyrics, similar, curiosity, setlist
     }
 
-    private nonisolated static let alone: [Tab] = [.lyrics]
-    private nonisolated static let social: [Tab] = [.lyrics, .similar]
-    private nonisolated static let curious: [Tab] = [.lyrics, .curiosity]
-    private nonisolated static let every: [Tab] = [.lyrics, .similar, .curiosity]
+    private nonisolated static let combinations: [[Tab]] = (0..<8).map { mask in
+        var list: [Tab] = [.lyrics]
+        if mask & 1 != 0 { list.append(.similar) }
+        if mask & 2 != 0 { list.append(.curiosity) }
+        if mask & 4 != 0 { list.append(.setlist) }
+        return list
+    }
 
     /// The tab shows the ten artists the service ranks most similar.
     nonisolated static let top = 10
@@ -61,14 +64,16 @@ final class Similar {
     }
     @ObservationIgnored private let lastFM: LastFM
     @ObservationIgnored private let curiosity: Curiosity?
+    @ObservationIgnored private let setlist: Setlist?
     @ObservationIgnored private var shown = ""
     @ObservationIgnored private var artist = ""
     @ObservationIgnored private var filled = ""
     @ObservationIgnored private var task: Task<Void, Never>?
 
-    init(lastFM: LastFM, curiosity: Curiosity? = nil) {
+    init(lastFM: LastFM, curiosity: Curiosity? = nil, setlist: Setlist? = nil) {
         self.lastFM = lastFM
         self.curiosity = curiosity
+        self.setlist = setlist
     }
 
     /// The tabs only exist with an account: without one the panel is only the lyrics.
@@ -77,12 +82,8 @@ final class Similar {
     /// The faces the switch offers. The panel draws on every tick of the song,
     /// so each list is built once.
     var tabs: [Tab] {
-        switch (available, curiosity?.available == true) {
-        case (false, false): Self.alone
-        case (true, false): Self.social
-        case (false, true): Self.curious
-        case (true, true): Self.every
-        }
+        let mask = (available ? 1 : 0) | (curiosity?.available == true ? 2 : 0) | (setlist?.available == true ? 4 : 0)
+        return Self.combinations[mask]
     }
 
     /// The face that shows: a tab whose account or key left falls back to the lyrics.
@@ -106,6 +107,7 @@ final class Similar {
         filled = ""
         loading = false
         curiosity?.show(track)
+        setlist?.show(track)
     }
 
     func select(_ tab: Tab) {
@@ -116,11 +118,15 @@ final class Similar {
         guard tab != .curiosity || curiosity?.available == true else {
             return Log.similar.debug("select ignored", metadata: ["reason": "no key"])
         }
+        guard tab != .setlist || setlist?.available == true else {
+            return Log.similar.debug("select ignored", metadata: ["reason": "no key"])
+        }
 
         Log.similar.info("tab", metadata: ["to": "\(tab)", "artist": "\(artist)"])
         self.tab = tab
         if tab == .similar { load() }
         if tab == .curiosity { curiosity?.load() }
+        if tab == .setlist { setlist?.load() }
     }
 
     /// Ask the service again for the artist that shows.

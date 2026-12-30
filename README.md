@@ -16,6 +16,7 @@ A music player for the Mac (macOS 26 or later). It plays the music that is alrea
 - **Lyrics** that move with the song. If a song has no lyrics, the app finds them on the internet. You can also type and save your own, and show them in a small window that stays on top.
 - **Similar artists.** With a Last.fm account, the lyrics panel gets two tabs: **Lyrics** and **Similar**. The Similar tab shows the ten artists most like the one that plays, with the cover of their most popular song, their name, their style, and their listeners. It loads them together and keeps its shape while they arrive, so nothing jumps. Click one to open its Last.fm page, or right-click it to copy its name. Staying on this tab through songs of the same artist keeps it; a new artist brings the lyrics back.
 - **Curiosities.** Add an OpenRouter API key in Settings and the lyrics panel gets a **Curiosity** tab: up to five curious facts about the artist that plays, in the language of your system. The facts are written by an online service and can be wrong.
+- **Setlists.** Add a setlist.fm API key in Settings and the lyrics panel gets a **Setlist** tab: the set list from the most recent show of the artist that plays, with the date, venue, location, tour, encores, and a link to setlist.fm.
 - **Same volume for all songs**, so you do not have to change the volume between songs.
 - **Last.fm:** keeps a list of the songs that you listen to in your Last.fm profile.
 - **Music videos from YouTube** in a small window that stays on top.
@@ -220,6 +221,7 @@ The Song menu at the top of the screen has the same actions as the right-click m
 - App icon: “[iPod Orange](https://macosicons.com/icon/ipod-orange-siHDxmuV8f)” by p_bluealt, from macOSicons. The MIT license does not apply to the icon.
 - Lyrics: [LRCLIB](https://lrclib.net) and [lyrics.ovh](https://lyrics.ovh).
 - Scrobbles: [Last.fm](https://www.last.fm).
+- Setlists: [setlist.fm](https://www.setlist.fm).
 - Music videos: [YouTube](https://www.youtube.com).
 - GitHub mark on the About page: [Primer Octicons](https://github.com/primer/octicons) (MIT). GitHub and the GitHub logo are trademarks of GitHub, Inc.
 

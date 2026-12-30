@@ -76,7 +76,9 @@ struct FuzzTests {
 
                 try Data(bytes).write(to: url)
                 _ = MP4.read(url)
+                _ = MP4.artistMBID(url)
                 _ = ID3.read(url)
+                _ = ID3.artistMBID(url)
                 _ = MPEG.variable(url)
                 _ = Embedded.cover(url)
                 _ = Picture.thumbnail(url)

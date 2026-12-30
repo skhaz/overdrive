@@ -12,7 +12,8 @@ enum About {
 
     static let credits: LocalizedStringKey = """
     Lyrics from [LRCLIB](https://lrclib.net) and [lyrics.ovh](https://lyrics.ovh). \
-    Scrobbles with [Last.fm](https://www.last.fm). Music videos from [YouTube](https://www.youtube.com). \
+    Scrobbles with [Last.fm](https://www.last.fm). Setlists from [setlist.fm](https://www.setlist.fm). \
+    Music videos from [YouTube](https://www.youtube.com). \
     App icon “[iPod Orange](https://macosicons.com/icon/ipod-orange-siHDxmuV8f)” by p_bluealt. \
     GitHub mark from [Primer Octicons](https://github.com/primer/octicons).
     """

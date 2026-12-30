@@ -35,6 +35,58 @@ nonisolated enum MP4 {
     private static let nameBox: UInt32 = 0x6E61_6D65
     private static let data: UInt32 = 0x6461_7461
     private static let originals = ["ORIGINAL YEAR", "ORIGINALYEAR", "ORIGINALDATE", "ORIGINAL DATE"].map { Array($0.utf8) }
+    private static let mbidName = Array("MUSICBRAINZ ARTIST ID".utf8)
+
+    static func artistMBID(_ url: URL) -> String? {
+        let file = url.withUnsafeFileSystemRepresentation { open($0!, O_RDONLY) }
+        guard file >= 0 else { return nil }
+        defer { close(file) }
+
+        var info = stat()
+        guard fstat(file, &info) == 0 else { return nil }
+
+        guard let moov = child(file, moov, 0, Int64(info.st_size)),
+              let udta = child(file, udta, moov.start, moov.end),
+              let meta = child(file, meta, udta.start, udta.end),
+              meta.end - meta.start >= 4,
+              let ilst = child(file, ilst, meta.start + 4, meta.end) else { return nil }
+
+        var offset = ilst.start
+        while offset + 8 <= ilst.end, let item = header(file, offset, ilst.end) {
+            if item.type == freeform, let found = freeformMBID(file, item) { return found }
+            offset = item.end
+        }
+
+        return nil
+    }
+
+    private static func freeformMBID(_ file: Int32, _ item: Box) -> String? {
+        guard let name = child(file, nameBox, item.start, item.end), name.end - name.start >= 4 else { return nil }
+
+        let count = Int(name.end - name.start - 4)
+        guard count == mbidName.count else { return nil }
+
+        let matches = withUnsafeTemporaryAllocation(of: UInt8.self, capacity: count) { key in
+            guard pread(file, key.baseAddress, count, name.start + 4) == count else { return false }
+            return zip(mbidName, key).allSatisfy { $0 == $1 & 0xDF || ($0 == 0x20 && $1 == 0x20) }
+        }
+        guard matches else { return nil }
+
+        var offset = item.start
+        while offset + 8 <= item.end, let box = header(file, offset, item.end) {
+            if box.type == data, box.end - box.start > 8 {
+                let start = box.start + 8
+                let length = Int(box.end - start)
+                if length <= 256 {
+                    let value = String(unsafeUninitializedCapacity: length) { max(pread(file, $0.baseAddress, length, start), 0) }
+                    if let parsed = ID3.uuid(value) { return parsed }
+                }
+            }
+            offset = box.end
+        }
+
+        return nil
+    }
 
     static func cover(_ file: Int32, _ size: Int64) -> Data? {
         guard let moov = child(file, moov, 0, size),

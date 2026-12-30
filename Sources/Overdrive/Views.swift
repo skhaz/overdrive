@@ -535,6 +535,8 @@ struct LyricsView: View {
                     SimilarArtists()
                 } else if face == .curiosity {
                     CuriosityFacts()
+                } else if face == .setlist {
+                    SetlistShow()
                 } else {
                     Group {
                         if !editing, !lines.isEmpty {
@@ -586,6 +588,7 @@ struct PanelSwitch: NSViewRepresentable {
     nonisolated static let lyrics = "Lyrics"
     nonisolated static let similar = "Similar"
     nonisolated static let curiosity = "Curiosity"
+    nonisolated static let setlist = "Setlist"
 
     let tabs: [Similar.Tab]
     let tab: Similar.Tab
@@ -598,6 +601,7 @@ struct PanelSwitch: NSViewRepresentable {
         case .lyrics: lyrics
         case .similar: similar
         case .curiosity: curiosity
+        case .setlist: setlist
         }
     }
 
@@ -688,6 +692,108 @@ struct CuriosityFacts: View {
                     }
                     .padding(10)
                 }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(nsColor: NSColor.alternatingContentBackgroundColors[1]), in: RoundedRectangle(cornerRadius: 6))
+    }
+}
+
+struct SetlistShow: View {
+    @Environment(Setlist.self) private var setlist
+
+    var body: some View {
+        Group {
+            if let show = setlist.concert {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(Setlist.formatDate(show))
+                                .font(.headline)
+                                .textSelection(.enabled)
+                            if !show.venue.isEmpty {
+                                Text(show.venue)
+                                    .font(.subheadline)
+                                    .textSelection(.enabled)
+                            }
+                            if !show.location.isEmpty {
+                                Text(show.location)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .textSelection(.enabled)
+                            }
+                            if let tour = show.tour {
+                                Text(tour)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .textSelection(.enabled)
+                            }
+                        }
+
+                        Divider()
+
+                        ForEach(show.sets) { group in
+                            VStack(alignment: .leading, spacing: 6) {
+                                if !group.name.isEmpty {
+                                    Text(group.name)
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(.secondary)
+                                        .padding(.top, group.id == 0 ? 0 : 4)
+                                }
+
+                                ForEach(group.songs) { song in
+                                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                        Text(song.number.map { "\($0)." } ?? "-")
+                                            .font(.callout.monospacedDigit())
+                                            .foregroundStyle(.secondary)
+                                            .frame(width: 24, alignment: .trailing)
+
+                                        VStack(alignment: .leading, spacing: 1) {
+                                            Text(verbatim: song.name)
+                                                .foregroundStyle(song.tape ? .secondary : .primary)
+                                                .textSelection(.enabled)
+                                                .frame(maxWidth: .infinity, alignment: .leading)
+                                            if let detail = song.detail {
+                                                Text(verbatim: detail)
+                                                    .font(.caption)
+                                                    .foregroundStyle(.secondary)
+                                                    .textSelection(.enabled)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        if let info = show.info {
+                            Text(verbatim: info)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .textSelection(.enabled)
+                                .padding(.top, 2)
+                        }
+
+                        if show.url != nil {
+                            Divider()
+                            Button("Open on setlist.fm", action: setlist.open)
+                                .buttonStyle(.link)
+                                .font(.caption)
+                        }
+                    }
+                    .padding(10)
+                }
+            } else {
+                VStack(spacing: 10) {
+                    if setlist.loading {
+                        ProgressView()
+                        Text("Loading setlist").foregroundStyle(.secondary)
+                    } else {
+                        Text(setlist.note).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        Button("Retry", action: setlist.reload)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(8)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -2909,7 +3015,9 @@ struct SettingsView: View {
     @Environment(Loves.self) private var loves
     @Environment(YouTube.self) private var youTube
     @Environment(Curiosity.self) private var curiosity
+    @Environment(Setlist.self) private var setlist
     @State private var openRouter = ""
+    @State private var setlistFM = ""
     @State private var username = ""
     @State private var password = ""
 
@@ -2986,6 +3094,24 @@ struct SettingsView: View {
                 }
             } header: {
                 Text("OpenRouter")
+            }
+
+            SwiftUI.Section {
+                if setlist.available {
+                    LabeledContent("API Key", value: "Saved")
+                    Button("Remove", action: setlist.remove)
+                        .buttonStyle(PressableButtonStyle(isDestructive: true))
+                } else {
+                    SecureField("API Key", text: $setlistFM)
+                    Button("Save") {
+                        setlist.save(setlistFM)
+                        setlistFM = ""
+                    }
+                    .buttonStyle(PressableButtonStyle(isProminent: true))
+                    .disabled(setlistFM.allSatisfy(\.isWhitespace))
+                }
+            } header: {
+                Text("setlist.fm")
             }
 
             SwiftUI.Section {

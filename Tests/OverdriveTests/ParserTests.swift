@@ -123,4 +123,66 @@ struct ParserTests {
 
         #expect(ID3.read(url).genre == "Rock")
     }
+
+    @Test func readsTheID3MusicBrainzArtistID() throws {
+        let mbid = "65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab"
+        let body = Data([3]) + Data("MusicBrainz Artist Id".utf8) + Data([0]) + Data(mbid.utf8)
+
+        var frame = Data("TXXX".utf8)
+        withUnsafeBytes(of: UInt32(body.count).bigEndian) { frame.append(contentsOf: $0) }
+        frame.append(contentsOf: [0, 0])
+        frame.append(body)
+
+        var header = Data("ID3".utf8)
+        header.append(contentsOf: [3, 0, 0, 0, 0, 0, UInt8(frame.count)])
+        header.append(frame)
+
+        let url = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString + ".mp3")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try header.write(to: url)
+
+        #expect(ID3.artistMBID(url) == mbid)
+    }
+
+    @Test func readsTheID3UTF16MusicBrainzArtistID() throws {
+        let mbid = "65F4F0C5-EF9E-490C-AEE3-909E7AE6B2AB"
+        var body = Data([1])
+        body.append("MusicBrainz Artist Id".data(using: .utf16)!)
+        body.append(contentsOf: [0, 0])
+        body.append(mbid.data(using: .utf16)!)
+
+        var frame = Data("TXXX".utf8)
+        withUnsafeBytes(of: UInt32(body.count).bigEndian) { frame.append(contentsOf: $0) }
+        frame.append(contentsOf: [0, 0])
+        frame.append(body)
+
+        var header = Data("ID3".utf8)
+        header.append(contentsOf: [3, 0, 0, 0, 0, UInt8((frame.count >> 7) & 0x7F), UInt8(frame.count & 0x7F)])
+        header.append(frame)
+
+        let url = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString + ".mp3")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try header.write(to: url)
+
+        #expect(ID3.artistMBID(url) == mbid.lowercased())
+    }
+
+    @Test func readsTheMP4MusicBrainzArtistIDAndSkipsEmptyPlaceholders() throws {
+        let mbid = "65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab"
+        let mean = box("mean", Data(count: 4) + Data("com.apple.iTunes".utf8))
+        let name = box("name", Data(count: 4) + Data("MusicBrainz Artist Id".utf8))
+        let valid = box("----", mean + name + dataAtom(Data(mbid.utf8)))
+        let ilst = box("ilst", valid)
+        let meta = box("meta", Data(count: 4) + ilst)
+        let url = try file(box("moov", box("udta", meta)))
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        #expect(MP4.artistMBID(url) == mbid)
+
+        let empty = box("----", mean + name + dataAtom(Data()))
+        let emptyURL = try file(box("moov", box("udta", box("meta", Data(count: 4) + box("ilst", empty)))))
+        defer { try? FileManager.default.removeItem(at: emptyURL) }
+
+        #expect(MP4.artistMBID(emptyURL) == nil)
+    }
 }

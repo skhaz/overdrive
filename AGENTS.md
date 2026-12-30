@@ -27,7 +27,7 @@ Commit each change when it is complete. Do not ask first. Run `swift test` only 
 | Location | Files |
 | --- | --- |
 | `/private/tmp/Overdrive` | `Session.plist` (gone after a restart) |
-| `~/Library/Application Support/Overdrive` | `Scrobbles`, `lastfm`, `Videos`, `Drafts`, `Loves`, `openrouter` (`.plist`) |
+| `~/Library/Application Support/Overdrive` | `Scrobbles`, `lastfm`, `Videos`, `Drafts`, `Loves`, `openrouter`, `setlistfm`, `SetlistQuota` (`.plist`) |
 | Root of each music folder | `Cache.sqlite`, `Loudness.plist` |
 | Root of the first music folder | `Plays.plist`, `Likes.plist`, `Playlists/` |
 | Next to each song | `.lyrics` (kept by the user), `.cache.lyrics` (cache) |
